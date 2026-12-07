@@ -19,7 +19,6 @@ locals {
 
   entra_app_display_name     = substr("Idira-cds-app-entra-${local.unique_id}", 0, 63)
   resource_app_display_name  = substr("Idira-cds-app-resource-${local.unique_id}", 0, 63)
-  entra_role_display_name    = "Idira-CDS-ENTRA-ROLE-${local.unique_id}"
   resource_role_display_name = "Idira-CDS-RESOURCES-ROLE-${local.unique_id}"
 
   role_definition_scope = "/providers/Microsoft.Management/managementGroups/${var.entra_id}"
@@ -28,7 +27,7 @@ locals {
   entra_wif_user_id    = upper("CDS_ISOLATED_SYSTEM_USER_FOR_AZURE_${var.entra_id}_ENTRA")
   resource_wif_user_id = upper("CDS_ISOLATED_SYSTEM_USER_FOR_AZURE_${var.entra_id}_RESOURCES")
 
-  service_version = "2.1.0"
+  service_version = "2.1.1"
   service_tags    = ["cds-version:${local.service_version}"]
 
   microsoft_graph_app_id = "00000003-0000-0000-c000-000000000000"
@@ -101,33 +100,6 @@ resource "azuread_application_federated_identity_credential" "cds_entra_credenti
   }
 }
 
-resource "azurerm_role_definition" "cds_entra_custom_role" {
-  name        = local.entra_role_display_name
-  scope       = local.role_definition_scope
-  description = "CDS Custom role for Azure Entra | cds-version:${local.service_version}"
-  # No permissions block: Azure returns none for a role without actions, so an empty block would drift
-  assignable_scopes = [local.role_definition_scope]
-
-  # On offboarding, keeps the Entra side until the resources role is deleted (through cds_entra_at_root_mg)
-  depends_on = [
-    azuread_application.cds_entra_app,
-    azuread_service_principal.cds_entra_app_sp,
-    azuread_app_role_assignment.msgraph_entra,
-    azuread_application_federated_identity_credential.cds_entra_credentials,
-  ]
-
-  # Keep the version the role was created with
-  lifecycle {
-    ignore_changes = [description]
-  }
-}
-
-resource "azurerm_role_assignment" "cds_entra_at_root_mg" {
-  scope              = local.role_definition_scope
-  role_definition_id = azurerm_role_definition.cds_entra_custom_role.role_definition_resource_id
-  principal_id       = azuread_service_principal.cds_entra_app_sp.object_id
-}
-
 resource "azuread_application" "cds_resource_app" {
   display_name = local.resource_app_display_name
   tags         = local.service_tags
@@ -178,12 +150,16 @@ resource "azurerm_role_definition" "cds_resource_custom_role" {
   assignable_scopes = [local.role_definition_scope]
 
   # On offboarding, deleted first: while a scope still assigns it, Azure refuses (RoleDefinitionHasAssignments)
-  # and the apply stops before either app is touched
+  # and the apply stops before either app is touched. The Entra resources are listed too, so the Entra app
+  # is not destroyed before this delete is attempted (a refused delete would leave offboarding half done)
   depends_on = [
     azuread_application.cds_resource_app,
     azuread_service_principal.cds_resource_app_sp,
     azuread_application_federated_identity_credential.cds_resource_credentials,
-    azurerm_role_assignment.cds_entra_at_root_mg,
+    azuread_application.cds_entra_app,
+    azuread_service_principal.cds_entra_app_sp,
+    azuread_app_role_assignment.msgraph_entra,
+    azuread_application_federated_identity_credential.cds_entra_credentials,
   ]
 
   lifecycle {

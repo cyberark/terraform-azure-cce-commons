@@ -217,7 +217,6 @@ When Cloud Discovery is enabled:
 | Field | Description |
 |-------|-------------|
 | `entra_app_id` | The Cloud Discovery Entra application (client) ID |
-| `entra_custom_role_id` | The Cloud Discovery Entra custom role definition resource ID |
 | `entra_wif_user_id` | The Cloud Discovery Entra trusted username (WIF subject) |
 | `resource_app_id` | The Cloud Discovery Resource application (client) ID |
 | `resource_custom_role_id` | The Cloud Discovery Resource custom role definition resource ID |
