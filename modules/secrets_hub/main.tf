@@ -13,7 +13,7 @@ terraform {
 }
 
 locals {
-  # Unique ID and naming (same as the Secrets Hub 0.0.3 onboarding script)
+  # Unique ID and naming (same as the Secrets Hub 0.0.4 onboarding script)
   tenant_id_suffix = element(split("-", var.tenant_id), length(split("-", var.tenant_id)) - 1)
   entra_id_suffix  = element(split("-", var.entra_id), length(split("-", var.entra_id)) - 1)
   unique_id        = "${local.tenant_id_suffix}-${local.entra_id_suffix}"
@@ -30,7 +30,7 @@ locals {
 
   # Must match the Secrets Hub version registered by the management group and Entra modules, which verify it
   # through the `version` field of the secrets_hub output.
-  service_version = "0.0.3"
+  service_version = "0.0.4"
   service_tags    = ["secrets_hub-version:${local.service_version}"]
 }
 
